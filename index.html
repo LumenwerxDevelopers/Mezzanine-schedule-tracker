@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mezzanine &amp; Closed Office — Build Schedule</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#16233D;
+  --paper:#F5F3EC;
+  --grid:#D9DEE7;
+  --pre:#2F6690;
+  --install:#C96A17;
+  --postmezz:#3E7C68;
+  --office:#7A56A8;
+  --postoffice:#AC4E38;
+  --not-started:#9AA5B1;
+  --in-progress:#C96A17;
+  --completed:#3E7C68;
+  --line:#C7CEDA;
+}
+*{box-sizing:border-box;}
+#mzt-root{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  color:var(--ink);
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/100% 28px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 100%,
+    var(--paper);
+  min-height:100%;
+  padding:0;
+  font-size:14px;
+  line-height:1.4;
+}
+.mzt-wrap{max-width:1180px;margin:0 auto;padding:22px 20px 60px;}
+.mzt-header{margin-bottom:18px;}
+.mzt-eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--pre); font-weight:500;
+}
+.mzt-title{
+  font-family:'Space Grotesk',sans-serif;
+  font-size:28px; font-weight:700; letter-spacing:-.01em;
+  margin:2px 0 4px;
+}
+.mzt-sub{font-size:13px; color:#5A6478;}
+
+/* summary strip */
+.mzt-summary{
+  display:flex; gap:0; margin:16px 0 20px;
+  border:1.5px solid var(--ink); background:#fff;
+}
+.mzt-stat{flex:1; padding:10px 14px; border-right:1.5px solid var(--ink); position:relative;}
+.mzt-stat:last-child{border-right:none;}
+.mzt-stat-num{font-family:'Space Grotesk',sans-serif; font-size:20px; font-weight:700;}
+.mzt-stat-label{font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#5A6478;}
+
+/* ruler */
+.mzt-ruler-box{border:1.5px solid var(--ink); background:#fff; margin-bottom:22px; overflow:hidden;}
+.mzt-ruler-head{padding:8px 14px 2px; font-family:'JetBrains Mono',monospace; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:#5A6478; display:flex; justify-content:space-between;}
+.mzt-ruler{position:relative; height:74px; margin:6px 14px 14px; border-top:1px solid var(--line);}
+.mzt-ruler-months{position:relative; height:18px;}
+.mzt-month-tick{position:absolute; top:0; font-family:'JetBrains Mono',monospace; font-size:10px; color:#5A6478; border-left:1px solid var(--line); padding-left:4px; height:74px;}
+.mzt-band{position:absolute; top:26px; height:20px; border-radius:2px; opacity:.88;}
+.mzt-band-label{position:absolute; top:47px; font-size:10px; font-weight:600; white-space:nowrap; transform:translateX(2px);}
+.mzt-flag{position:absolute; top:0; width:0; border-left:1.5px dashed var(--ink); height:74px;}
+.mzt-flag-label{position:absolute; top:-2px; font-family:'JetBrains Mono',monospace; font-size:9.5px; font-weight:600; white-space:nowrap; background:var(--paper); padding:1px 3px; transform:translateX(2px);}
+
+/* controls bar */
+.mzt-controls{display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap;}
+.mzt-select, .mzt-input{
+  font-family:'Inter',sans-serif; font-size:12.5px; padding:6px 9px;
+  border:1.3px solid var(--ink); background:#fff; color:var(--ink);
+}
+.mzt-btn{
+  font-family:'JetBrains Mono',monospace; font-size:11.5px; font-weight:500;
+  padding:7px 12px; border:1.3px solid var(--ink); background:var(--ink); color:#fff;
+  cursor:pointer; text-transform:uppercase; letter-spacing:.05em;
+}
+.mzt-btn.ghost{background:#fff; color:var(--ink);}
+.mzt-btn:hover{opacity:.85;}
+.mzt-spacer{flex:1;}
+
+/* phase sections */
+.mzt-phase{border:1.5px solid var(--ink); margin-bottom:16px; background:#fff;}
+.mzt-phase-head{
+  display:flex; align-items:center; gap:10px; padding:10px 14px; cursor:pointer;
+  border-left:8px solid; user-select:none;
+}
+.mzt-phase-name{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:15px;}
+.mzt-phase-range{font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#5A6478;}
+.mzt-phase-progress{font-family:'JetBrains Mono',monospace; font-size:10.5px; margin-left:auto;}
+.mzt-chevron{font-size:11px; width:14px; text-align:center;}
+
+.mzt-tasklist{border-top:1px solid var(--line);}
+.mzt-row{border-bottom:1px solid var(--line);}
+.mzt-row-main{display:flex; align-items:flex-start; gap:8px; padding:9px 14px; position:relative;}
+.mzt-row.sub .mzt-row-main{padding-left:38px; background:#FAFAF6;}
+
+.mzt-pip{
+  width:16px; height:16px; border-radius:50%; border:1.5px solid var(--ink);
+  cursor:pointer; flex:0 0 auto; margin-top:2px; position:relative;
+}
+.mzt-pip::after{content:''; position:absolute; inset:0; color:#fff; font-size:10px; line-height:14px; text-align:center;}
+.mzt-pip.is-done::after{content:'✓';}
+.mzt-statuschip{display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace; font-size:11px; border:1px solid var(--ink); border-radius:10px; padding:3px 6px 3px 8px; margin:0 5px 5px 0; background:#fff;}
+.mzt-statusdot{width:10px; height:10px; border-radius:50%; border:1px solid var(--ink); flex:0 0 auto;}
+
+.mzt-chev-btn{background:none; border:none; cursor:pointer; font-size:10px; color:var(--ink); padding:2px 4px 0 0; flex:0 0 auto;}
+.mzt-row-body{flex:1; min-width:0;}
+.mzt-row-title-line{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.mzt-row-title{font-weight:600; font-size:13.5px; cursor:text;}
+.mzt-row-title[contenteditable]:focus{outline:1.5px solid var(--pre); background:#fff;}
+
+.mzt-badges{display:flex; gap:4px; flex-wrap:wrap; margin-left:auto; align-items:center;}
+.mzt-badge{
+  font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 7px;
+  border:1px solid var(--ink); border-radius:10px; white-space:nowrap; background:#fff;
+}
+.mzt-badge.contractor{background:#EFE8F5;}
+.mzt-badge.internal{background:#E5EEF3;}
+.mzt-add-assignee{
+  font-family:'JetBrains Mono',monospace; font-size:10px; padding:2px 6px;
+  border:1px dashed var(--ink); border-radius:10px; background:none; cursor:pointer; color:#5A6478;
+}
+.mzt-duedate{
+  font-family:'JetBrains Mono',monospace; font-size:11px; border:1.3px solid var(--ink);
+  padding:2px 5px; background:#fff; width:118px;
+}
+.mzt-timeline-mini{width:90px; height:8px; border:1px solid var(--line); position:relative; background:#fff; flex:0 0 auto;}
+.mzt-timeline-mini .dot{position:absolute; top:-2px; width:6px; height:6px; border-radius:50%; background:var(--ink);}
+.mzt-row-extra{display:flex; gap:16px; margin-top:6px; flex-wrap:wrap;}
+.mzt-field{flex:1; min-width:220px;}
+.mzt-field label{font-family:'JetBrains Mono',monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; color:#5A6478; display:block; margin-bottom:2px;}
+.mzt-field textarea{
+  width:100%; font-family:'Inter',sans-serif; font-size:12.5px; border:1.3px solid var(--line);
+  padding:5px 7px; resize:vertical; min-height:34px; background:#FDFDFB;
+}
+.mzt-row-meta-line{display:flex; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap;}
+
+.mzt-row-actions{display:flex; align-items:center; gap:5px; flex:0 0 auto; margin-left:6px;}
+.mzt-move-select{font-family:'JetBrains Mono',monospace; font-size:10.5px; border:1.3px solid var(--ink); background:#fff; color:var(--ink); padding:3px 4px; max-width:150px;}
+.mzt-remove-btn{background:none; border:1.3px solid var(--ink); color:#B5533C; font-weight:700; font-size:12px; line-height:1; padding:3px 7px; cursor:pointer; border-radius:3px;}
+.mzt-remove-btn:hover{background:#B5533C; color:#fff;}
+
+.mzt-addtask{padding:8px 14px 12px;}
+.mzt-addtask input{width:260px;}
+
+/* assignee popover */
+.mzt-popover{
+  position:absolute; z-index:40; background:#fff; border:1.5px solid var(--ink);
+  padding:8px; width:230px; box-shadow:3px 3px 0 rgba(22,35,61,.15); top:26px; right:0;
+}
+.mzt-popover h4{font-family:'JetBrains Mono',monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; margin:4px 0 4px; color:#5A6478;}
+.mzt-popover label{display:flex; align-items:center; gap:6px; font-size:12px; padding:2px 0; cursor:pointer;}
+.mzt-popover-close{display:block; margin-top:6px; text-align:right; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--pre); cursor:pointer; background:none; border:none;}
+
+/* team manager */
+.mzt-teampanel{border:1.5px solid var(--ink); background:#fff; padding:14px; margin-bottom:18px;}
+.mzt-teamcols{display:flex; gap:24px; flex-wrap:wrap;}
+.mzt-teamcol{flex:1; min-width:220px;}
+.mzt-teamcol h4{font-family:'Space Grotesk',sans-serif; font-size:13px; margin:0 0 8px;}
+.mzt-teamchip{
+  display:inline-flex; align-items:center; gap:6px; font-family:'JetBrains Mono',monospace;
+  font-size:11px; border:1px solid var(--ink); border-radius:10px; padding:3px 6px 3px 8px; margin:0 5px 5px 0; background:#fff;
+}
+.mzt-chip-x{cursor:pointer; color:#B5533C; font-weight:700; line-height:1;}
+.mzt-chip-x:hover{color:#7a3626;}
+.mzt-addname{display:flex; gap:6px; margin-top:6px;}
+.mzt-addname input{flex:1; font-size:12px; padding:5px 7px; border:1.3px solid var(--ink);}
+
+.mzt-empty{padding:20px; text-align:center; color:#5A6478; font-size:12.5px;}
+.mzt-hint{font-size:11px; color:#5A6478; margin-top:2px;}
+</style>
+</head>
+<body>
+
+<div id="mzt-root">
+  <div class="mzt-wrap">
+    <div class="mzt-header">
+      <div class="mzt-eyebrow">Lumenwerx // Facilities</div>
+      <div class="mzt-title">Mezzanine &amp; Closed Office — Build Schedule</div>
+      <div class="mzt-sub">Jul 26 – Nov 26, 2026 &middot; Mezzanine install week of Sep 14 (confirmed) &middot; Office install first week of Oct (estimate)</div>
+    </div>
+
+    <div class="mzt-summary" id="mzt-summary"></div>
+    <div class="mzt-ruler-box">
+      <div class="mzt-ruler-head"><span>Project timeline</span><span>4 months</span></div>
+      <div class="mzt-ruler" id="mzt-ruler"></div>
+    </div>
+
+    <div class="mzt-controls">
+      <select class="mzt-select" id="mzt-filter-status"></select>
+      <select class="mzt-select" id="mzt-filter-assignee"><option value="all">Everyone</option></select>
+      <input class="mzt-input" id="mzt-search" placeholder="Search tasks…" style="width:180px;">
+      <div class="mzt-spacer"></div>
+      <button class="mzt-btn ghost" id="mzt-team-toggle">Manage team &amp; contractors</button>
+      <button class="mzt-btn ghost" id="mzt-save-file">Save to file</button>
+      <button class="mzt-btn ghost" id="mzt-load-file">Update latest data</button>
+      <input type="file" id="mzt-file-input" accept="application/json" style="display:none;">
+    </div>
+    <div class="mzt-hint" id="mzt-autosave-hint" style="margin:-14px 0 16px;"></div>
+
+    <div class="mzt-teampanel" id="mzt-teampanel" style="display:none;"></div>
+
+    <div id="mzt-phases"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'mezzanine-project-v1';
+  const PROJECT_START = new Date('2026-07-26');
+  const PROJECT_END = new Date('2026-11-26');
+
+  const PHASES = [
+    {id:'pre', name:'Pre-Installation', range:'Jul 26 – Sep 14', color:'var(--pre)', start:'2026-07-26', end:'2026-09-14'},
+    {id:'install', name:'Installation Week', range:'Sep 14 – 30', color:'var(--install)', start:'2026-09-14', end:'2026-09-30'},
+    {id:'postmezz', name:'Post-Mezzanine Installation', range:'1st week Oct', color:'var(--postmezz)', start:'2026-10-01', end:'2026-10-07'},
+    {id:'office', name:'Office Installation', range:'2nd week Oct (est.)', color:'var(--office)', start:'2026-10-08', end:'2026-10-14'},
+    {id:'postoffice', name:'Post-Office Installation', range:'3rd week Oct', color:'var(--postoffice)', start:'2026-10-15', end:'2026-10-21'},
+  ];
+
+  function t(title){ return {title, status:'not-started', dueDate:'', assignees:[], notes:'', description:'', subtasks:[]}; }
+  function sub(title){ return {title, status:'not-started', dueDate:'', assignees:[], notes:''}; }
+
+  function defaultTasks(){
+    let id = 1;
+    const mk = (phase, title, subs) => {
+      const task = Object.assign({id:'t'+(id++), phase}, t(title));
+      if(subs) task.subtasks = subs.map(s => Object.assign({id:'t'+(id++)}, sub(s)));
+      return task;
+    };
+    return [
+      mk('pre','Email all contractors final drawings'),
+      mk('pre','Clear the space from all material and equipment'),
+      mk('pre','Disconnect gas heater'),
+      mk('pre','Prepare all electricity required on the dry walls'),
+      mk('pre','Relocate air pipe'),
+      mk('pre','Relocate air exchange in the LED room wall (under mezzanine height)'),
+      mk('pre','Air conditioning — approve quote', [
+        'Prepare docks in the LED room',
+        'Approve and buy AC',
+        'Add bathroom exhaust',
+        'Ask specification for work needed by roofer and electrician'
+      ]),
+      mk('pre','Plumber — approve quote'),
+      mk('pre','Disconnect electrical connection'),
+      mk('pre','Redirect water drainage'),
+      mk('pre','Vinyl tiles — search and buy tiles similar to R&D lab'),
+      mk('pre','Bathroom ceramic tiles — buy same 1x2 as bathroom below'),
+      mk('pre','Disconnect LED coating machine and other machinery'),
+      mk('pre','Clear safe area around installation zone (week prior) for sky jack / forklift access'),
+      mk('pre','Install construction mesh around perimeter of safe area'),
+      mk('pre','Main entry to warehouse', [
+        'Make an opening in the drywall near the shipping area',
+        'Clear the shipping area near that wall'
+      ]),
+      mk('pre','Entry to LED room', [
+        'Via existing door — remove materials blocking access on both sides'
+      ]),
+      mk('pre','Order desks for office'),
+
+      mk('install','Clear pathway for mezzanine material delivery'),
+      mk('install','Prepare secondary material storage area if needed'),
+
+      mk('postmezz','Enlarge opening from R&D lab to mezzanine'),
+      mk('postmezz','Relocate sprinkler head for both office and under the mezzanine'),
+      mk('postmezz','Install lights under the mezzanine'),
+      mk('postmezz','Prepare electrical plugs for air vents under the mezzanine'),
+      mk('postmezz','Build all light fixtures'),
+      mk('postmezz','Paint drywall walls'),
+
+      mk('postoffice','Install vinyl tiles'),
+      mk('postoffice','Bathroom installations', [
+        'Ceramic tiles','Toilets and sinks','Bathroom exhaust','Bathroom heater','Bathroom hand dryers'
+      ]),
+      mk('postoffice','Complete HVAC installation in office'),
+      mk('postoffice','Complete sprinkler installation in office'),
+      mk('postoffice','Install light control in office and bathrooms'),
+    ];
+  }
+
+  let state = {
+    tasks: defaultTasks(),
+    internal: ['Sebastian','Shelly','Claudia','Ivan','MAL','Production','Other'],
+    contractors: ['Electrician','Plumber','HVAC','Sprinkler','Cristopher','Air','Other'],
+    statuses: [
+      {key:'not-started', label:'Not started', color:'#ffffff', done:false},
+      {key:'in-progress', label:'In progress', color:'#C96A17', done:false},
+      {key:'completed', label:'Completed', color:'#3E7C68', done:true}
+    ],
+    collapsed: {},
+    filterStatus: 'all',
+    filterAssignee: 'all',
+    search: ''
+  };
+
+  let openPopover = null;
+
+  function snapshot(){
+    return {
+      tasks: state.tasks, internal: state.internal, contractors: state.contractors,
+      statuses: state.statuses, collapsed: state.collapsed
+    };
+  }
+
+  function flashHint(msg){
+    const el = document.getElementById('mzt-autosave-hint');
+    if(!el) return;
+    el.textContent = msg;
+    clearTimeout(flashHint._t);
+    flashHint._t = setTimeout(()=>{ el.textContent=''; }, 2500);
+  }
+
+  async function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const saved = JSON.parse(raw);
+        state = Object.assign(state, saved);
+      }
+    }catch(e){ /* no saved data yet, or storage unavailable */ }
+    render();
+  }
+  let saveTimer=null;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(()=>{
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot()));
+      }catch(e){ console.error('save failed', e); }
+    }, 250);
+  }
+
+  function exportToFile(){
+    const data = JSON.stringify(snapshot(), null, 2);
+    const blob = new Blob([data], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0,10);
+    a.href = url;
+    a.download = `mezzanine-tracker-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    flashHint('Saved backup file to your Downloads folder.');
+  }
+
+  function importFromFile(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const saved = JSON.parse(reader.result);
+        state = Object.assign(state, saved);
+        save();
+        render();
+        flashHint('Loaded data from file.');
+      }catch(e){
+        alert('This file could not be read as a valid backup. Please choose a JSON file exported from this tracker.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function fmtDate(d){
+    if(!d) return '';
+    const dt = new Date(d+'T00:00:00');
+    return dt.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  }
+  function pct(dateStr){
+    const d = new Date(dateStr+'T00:00:00');
+    const total = PROJECT_END - PROJECT_START;
+    return Math.min(100, Math.max(0, ((d-PROJECT_START)/total)*100));
+  }
+
+  function allNames(){ return [...state.internal.map(n=>({name:n,type:'internal'})), ...state.contractors.map(n=>({name:n,type:'contractor'}))]; }
+
+  function findTask(id){
+    for(const task of state.tasks){
+      if(task.id===id) return {task, parent:null};
+      for(const s of task.subtasks){ if(s.id===id) return {task:s, parent:task}; }
+    }
+    return null;
+  }
+
+  function statusInfo(key){
+    return state.statuses.find(s=>s.key===key) || state.statuses[0];
+  }
+  function cycleStatus(s){
+    const idx = state.statuses.findIndex(st=>st.key===s);
+    const next = state.statuses[(idx+1) % state.statuses.length];
+    return next ? next.key : state.statuses[0].key;
+  }
+
+  function computeCounts(items){
+    const c = {};
+    state.statuses.forEach(s=>c[s.key]=0);
+    items.forEach(i=>{ if(c[i.status]===undefined) c[i.status]=0; c[i.status]++; });
+    return c;
+  }
+
+  function taskMatchesFilter(task){
+    if(state.filterStatus==='due-this-week'){
+      const match = isDueThisWeek(task.dueDate) || (task.subtasks||[]).some(s=>isDueThisWeek(s.dueDate));
+      if(!match) return false;
+    } else if(state.filterStatus!=='all' && task.status!==state.filterStatus) {
+      const subMatch = task.subtasks && task.subtasks.some(s=>s.status===state.filterStatus);
+      if(!subMatch) return false;
+    }
+    if(state.filterAssignee!=='all'){
+      const has = task.assignees.includes(state.filterAssignee) || (task.subtasks||[]).some(s=>s.assignees.includes(state.filterAssignee));
+      if(!has) return false;
+    }
+    if(state.search){
+      const q = state.search.toLowerCase();
+      const inTitle = task.title.toLowerCase().includes(q);
+      const inSub = (task.subtasks||[]).some(s=>s.title.toLowerCase().includes(q));
+      if(!inTitle && !inSub) return false;
+    }
+    return true;
+  }
+
+  function renderSummary(){
+    const flat = [];
+    state.tasks.forEach(tk=>{ flat.push(tk); tk.subtasks.forEach(s=>flat.push(s)); });
+    const c = computeCounts(flat);
+    const total = flat.length;
+    const doneCount = flat.filter(i=>statusInfo(i.status).done).length;
+    const pctDone = total ? Math.round((doneCount/total)*100) : 0;
+    const el = document.getElementById('mzt-summary');
+    let html = `<div class="mzt-stat"><div class="mzt-stat-num">${pctDone}%</div><div class="mzt-stat-label">Complete</div></div>`;
+    state.statuses.forEach(s=>{
+      html += `<div class="mzt-stat"><div class="mzt-stat-num" style="color:${s.color==='#ffffff'?'#5A6478':s.color}">${c[s.key]||0}</div><div class="mzt-stat-label">${s.label}</div></div>`;
+    });
+    html += `<div class="mzt-stat"><div class="mzt-stat-num">${total}</div><div class="mzt-stat-label">Total tasks</div></div>`;
+    el.innerHTML = html;
+  }
+
+  function renderRuler(){
+    const el = document.getElementById('mzt-ruler');
+    let html = '<div class="mzt-ruler-months">';
+    const months = ['Jul','Aug','Sep','Oct','Nov'];
+    const monthStarts = ['2026-07-26','2026-08-01','2026-09-01','2026-10-01','2026-11-01'];
+    monthStarts.forEach((m,i)=>{
+      html += `<div class="mzt-month-tick" style="left:${pct(m)}%">${months[i]}</div>`;
+    });
+    html += '</div>';
+    PHASES.forEach(p=>{
+      const left = pct(p.start), right = pct(p.end);
+      html += `<div class="mzt-band" style="left:${left}%; width:${Math.max(right-left,0.8)}%; background:${p.color}"></div>`;
+      html += `<div class="mzt-band-label" style="left:${left}%; color:${p.color}">${p.name}</div>`;
+    });
+    html += `<div class="mzt-flag" style="left:${pct('2026-09-14')}%"></div><div class="mzt-flag-label" style="left:${pct('2026-09-14')}%">Mezz install</div>`;
+    html += `<div class="mzt-flag" style="left:${pct('2026-10-08')}%"></div><div class="mzt-flag-label" style="left:${pct('2026-10-08')}%">Office install (est.)</div>`;
+    el.innerHTML = html;
+  }
+
+  function renderStatusFilter(){
+    const sel = document.getElementById('mzt-filter-status');
+    const current = sel.value || 'all';
+    sel.innerHTML = '<option value="all">All statuses</option>'
+      + '<option value="due-this-week">⏱ Due this week</option>'
+      + state.statuses.map(s=>`<option value="${s.key}">${s.label}</option>`).join('');
+    sel.value = (current==='due-this-week' || state.statuses.some(s=>s.key===current)) ? current : 'all';
+  }
+
+  function startOfWeek(d){
+    const dt = new Date(d); const day = dt.getDay(); const diff = (day===0?-6:1)-day;
+    dt.setDate(dt.getDate()+diff); dt.setHours(0,0,0,0); return dt;
+  }
+  function isDueThisWeek(dateStr){
+    if(!dateStr) return false;
+    const d = new Date(dateStr+'T00:00:00');
+    const start = startOfWeek(new Date());
+    const end = new Date(start); end.setDate(end.getDate()+7);
+    return d>=start && d<end;
+  }
+
+  function renderAssigneeFilter(){
+    const sel = document.getElementById('mzt-filter-assignee');
+    const current = sel.value || 'all';
+    sel.innerHTML = '<option value="all">Everyone</option>' + allNames().map(n=>`<option value="${n.name}">${n.name}</option>`).join('');
+    sel.value = current;
+  }
+
+  function badgeClassFor(name){
+    return state.contractors.includes(name) ? 'contractor' : 'internal';
+  }
+
+  function renderAssigneePopover(rowId, current){
+    const names = allNames();
+    return `
+      <div class="mzt-popover" data-popover-for="${rowId}">
+        <h4>Internal team</h4>
+        ${state.internal.map(n=>`
+          <label><input type="checkbox" data-assignee-toggle="${rowId}" value="${n}" ${current.includes(n)?'checked':''}> ${n}</label>
+        `).join('')}
+        <h4>Contractors</h4>
+        ${state.contractors.map(n=>`
+          <label><input type="checkbox" data-assignee-toggle="${rowId}" value="${n}" ${current.includes(n)?'checked':''}> ${n}</label>
+        `).join('')}
+        <button class="mzt-popover-close" data-close-popover="1">Done</button>
+      </div>`;
+  }
+
+  function renderSubtaskMoveOptions(){
+    let html = '<option value="">Move to…</option>';
+    html += '<option value="__promote__">&#8593; Promote to task</option>';
+    PHASES.forEach(p=>{
+      const opts = state.tasks.filter(tk=>tk.phase===p.id).map(tk=>{
+        const label = tk.title.length>34 ? tk.title.slice(0,34)+'…' : tk.title;
+        return `<option value="${tk.id}">${label}</option>`;
+      }).join('');
+      if(opts) html += `<optgroup label="${p.name}">${opts}</optgroup>`;
+    });
+    return html;
+  }
+
+  function moveTaskToPhase(taskId, phaseId){
+    const task = state.tasks.find(tk=>tk.id===taskId);
+    if(task && phaseId){ task.phase = phaseId; save(); render(); }
+  }
+
+  function moveSubtaskToParent(subId, target){
+    const found = findTask(subId);
+    if(!found || !found.parent) return;
+    if(target==='__promote__'){
+      const phase = found.parent.phase;
+      found.parent.subtasks = found.parent.subtasks.filter(s=>s.id!==subId);
+      const newTask = Object.assign({id:subId, phase, subtasks:[]}, t(found.task.title));
+      newTask.status = found.task.status;
+      newTask.dueDate = found.task.dueDate;
+      newTask.assignees = found.task.assignees;
+      newTask.notes = found.task.notes;
+      state.tasks.push(newTask);
+      save(); render();
+      return;
+    }
+    const newParent = state.tasks.find(tk=>tk.id===target);
+    if(!newParent || newParent.id===found.parent.id) return;
+    found.parent.subtasks = found.parent.subtasks.filter(s=>s.id!==subId);
+    newParent.subtasks.push(found.task);
+    save(); render();
+  }
+
+  function removeItem(id){
+    const found = findTask(id);
+    if(!found) return;
+    if(found.parent){
+      if(confirm(`Remove subtask "${found.task.title}"?`)){
+        found.parent.subtasks = found.parent.subtasks.filter(s=>s.id!==id);
+        save(); render();
+      }
+    } else {
+      const subCount = (found.task.subtasks||[]).length;
+      const msg = subCount
+        ? `Remove task "${found.task.title}" and its ${subCount} subtask(s)?`
+        : `Remove task "${found.task.title}"?`;
+      if(confirm(msg)){
+        state.tasks = state.tasks.filter(tk=>tk.id!==id);
+        save(); render();
+      }
+    }
+  }
+
+  function renderRow(task, phase, isSub){
+    if(!isSub && !taskMatchesFilter(task) && !(task.subtasks||[]).some(s=>taskMatchesFilter(s))) return '';
+    const hasSubs = task.subtasks && task.subtasks.length>0;
+    const expanded = !!state.collapsed['exp_'+task.id];
+    let html = `<div class="mzt-row ${isSub?'sub':''}" data-row-id="${task.id}">
+      <div class="mzt-row-main">
+        <div class="mzt-pip ${statusInfo(task.status).done?'is-done':''}" data-pip="${task.id}" style="background:${statusInfo(task.status).color}" title="${statusInfo(task.status).label} — click to change status"></div>
+        <button class="mzt-chev-btn" data-expand="${task.id}" title="Show description &amp; notes">${expanded?'▾':'▸'}</button>
+        <div class="mzt-row-body">
+          <div class="mzt-row-title-line">
+            <span class="mzt-row-title" contenteditable="true" data-title="${task.id}">${task.title}</span>
+          </div>
+          <div class="mzt-row-meta-line">
+            <input type="date" class="mzt-duedate" data-duedate="${task.id}" value="${task.dueDate||''}">
+            <div class="mzt-timeline-mini">${task.dueDate ? `<div class="dot" style="left:${pct(task.dueDate)}%"></div>` : ''}</div>
+            <div class="mzt-badges" style="position:relative;">
+              ${task.assignees.map(a=>`<span class="mzt-badge ${badgeClassFor(a)}">${a}</span>`).join('')}
+              <button class="mzt-add-assignee" data-open-assignee="${task.id}">+ assign</button>
+              ${openPopover===task.id ? renderAssigneePopover(task.id, task.assignees) : ''}
+            </div>
+          </div>
+          ${(!isSub && expanded) || (isSub && expanded) ? `
+          <div class="mzt-row-extra">
+            <div class="mzt-field"><label>Description</label><textarea data-desc="${task.id}" placeholder="What needs to happen…">${task.description||''}</textarea></div>
+            <div class="mzt-field"><label>Notes</label><textarea data-notes="${task.id}" placeholder="Progress notes, blockers…">${task.notes||''}</textarea></div>
+          </div>` : ''}
+        </div>
+        <div class="mzt-row-actions">
+          ${!isSub ? `
+            <select class="mzt-move-select" data-move-task="${task.id}" title="Move this task to another phase">
+              <option value="">Move to…</option>
+              ${PHASES.filter(p=>p.id!==phase.id).map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+            </select>
+          ` : `
+            <select class="mzt-move-select" data-move-sub="${task.id}" title="Move this subtask">
+              ${renderSubtaskMoveOptions()}
+            </select>
+          `}
+          <button class="mzt-remove-btn" data-remove="${task.id}" title="Remove this ${isSub?'subtask':'task'}">&times;</button>
+        </div>
+      </div>
+    </div>`;
+    return html;
+  }
+
+  function renderPhases(){
+    const el = document.getElementById('mzt-phases');
+    let html = '';
+    PHASES.forEach(phase=>{
+      const items = state.tasks.filter(tk=>tk.phase===phase.id);
+      const flat = [];
+      items.forEach(tk=>{ flat.push(tk); tk.subtasks.forEach(s=>flat.push(s)); });
+      const counts = computeCounts(flat);
+      const collapsed = !!state.collapsed['phase_'+phase.id];
+      const visibleItems = items.filter(tk => taskMatchesFilter(tk) || (tk.subtasks||[]).some(s=>taskMatchesFilter(s)));
+      html += `<div class="mzt-phase">
+        <div class="mzt-phase-head" style="border-left-color:${phase.color}" data-toggle-phase="${phase.id}">
+          <span class="mzt-chevron">${collapsed?'▸':'▾'}</span>
+          <span class="mzt-phase-name">${phase.name}</span>
+          <span class="mzt-phase-range">${phase.range}</span>
+          <span class="mzt-phase-progress">${counts.completed}/${flat.length} complete</span>
+        </div>
+        ${collapsed ? '' : `<div class="mzt-tasklist">
+          ${visibleItems.length ? visibleItems.map(tk => renderRow(tk, phase, false) + (tk.subtasks||[]).map(s=>renderRow(s, phase, true)).join('')).join('') : '<div class="mzt-empty">No tasks match the current filters.</div>'}
+          <div class="mzt-addtask"><input type="text" placeholder="+ add a task to this phase, press Enter" data-newtask="${phase.id}"></div>
+        </div>`}
+      </div>`;
+    });
+    el.innerHTML = html;
+  }
+
+  function renderTeamPanel(){
+    const el = document.getElementById('mzt-teampanel');
+    el.innerHTML = `
+      <div class="mzt-teamcols">
+        <div class="mzt-teamcol">
+          <h4>Internal team</h4>
+          <div>${state.internal.map(n=>`<span class="mzt-teamchip">${n} <span class="mzt-chip-x" data-remove-name="internal" data-value="${n}">&times;</span></span>`).join('')}</div>
+          <div class="mzt-addname"><input type="text" id="mzt-new-internal" placeholder="Add internal team member…"><button class="mzt-btn" data-add-name="internal">Add</button></div>
+        </div>
+        <div class="mzt-teamcol">
+          <h4>Contractors</h4>
+          <div>${state.contractors.map(n=>`<span class="mzt-teamchip">${n} <span class="mzt-chip-x" data-remove-name="contractor" data-value="${n}">&times;</span></span>`).join('')}</div>
+          <div class="mzt-addname"><input type="text" id="mzt-new-contractor" placeholder="Add contractor…"><button class="mzt-btn" data-add-name="contractor">Add</button></div>
+        </div>
+        <div class="mzt-teamcol">
+          <h4>Status options</h4>
+          <div>${state.statuses.map(s=>`<span class="mzt-statuschip"><span class="mzt-statusdot" style="background:${s.color}"></span>${s.label} <span class="mzt-chip-x" data-remove-status="${s.key}">&times;</span></span>`).join('')}</div>
+          <div class="mzt-addname">
+            <input type="text" id="mzt-new-status" placeholder="Add status, e.g. Blocked…" style="flex:1;">
+            <input type="color" id="mzt-new-status-color" value="#5A6478" style="width:34px; padding:2px; border:1.3px solid var(--ink);">
+            <button class="mzt-btn" data-add-status="1">Add</button>
+          </div>
+          <div class="mzt-hint">Clicking a task's status dot cycles through these in order.</div>
+        </div>
+      </div>
+      <div class="mzt-hint">New names or statuses appear immediately everywhere below.</div>
+    `;
+  }
+
+  function render(){
+    renderSummary();
+    renderRuler();
+    renderStatusFilter();
+    renderAssigneeFilter();
+    renderPhases();
+    renderTeamPanel();
+    attachDynamicListeners();
+  }
+
+  function attachDynamicListeners(){
+    document.querySelectorAll('[data-pip]').forEach(el=>{
+      el.onclick = ()=>{
+        const found = findTask(el.getAttribute('data-pip'));
+        if(found){ found.task.status = cycleStatus(found.task.status); save(); render(); }
+      };
+    });
+    document.querySelectorAll('[data-expand]').forEach(el=>{
+      el.onclick = ()=>{
+        const id = el.getAttribute('data-expand');
+        state.collapsed['exp_'+id] = !state.collapsed['exp_'+id];
+        render();
+      };
+    });
+    document.querySelectorAll('[data-title]').forEach(el=>{
+      el.onblur = ()=>{
+        const found = findTask(el.getAttribute('data-title'));
+        if(found){ found.task.title = el.textContent.trim(); save(); }
+      };
+    });
+    document.querySelectorAll('[data-duedate]').forEach(el=>{
+      el.onchange = ()=>{
+        const found = findTask(el.getAttribute('data-duedate'));
+        if(found){ found.task.dueDate = el.value; save(); render(); }
+      };
+    });
+    document.querySelectorAll('[data-desc]').forEach(el=>{
+      el.onblur = ()=>{
+        const found = findTask(el.getAttribute('data-desc'));
+        if(found){ found.task.description = el.value; save(); }
+      };
+    });
+    document.querySelectorAll('[data-notes]').forEach(el=>{
+      el.onblur = ()=>{
+        const found = findTask(el.getAttribute('data-notes'));
+        if(found){ found.task.notes = el.value; save(); }
+      };
+    });
+    document.querySelectorAll('[data-open-assignee]').forEach(el=>{
+      el.onclick = (e)=>{
+        e.stopPropagation();
+        const id = el.getAttribute('data-open-assignee');
+        openPopover = openPopover===id ? null : id;
+        render();
+      };
+    });
+    document.querySelectorAll('[data-assignee-toggle]').forEach(el=>{
+      el.onchange = ()=>{
+        const id = el.getAttribute('data-assignee-toggle');
+        const found = findTask(id);
+        if(found){
+          const name = el.value;
+          const idx = found.task.assignees.indexOf(name);
+          if(el.checked && idx===-1) found.task.assignees.push(name);
+          if(!el.checked && idx!==-1) found.task.assignees.splice(idx,1);
+          save(); render();
+        }
+      };
+    });
+    document.querySelectorAll('[data-close-popover]').forEach(el=>{
+      el.onclick = ()=>{ openPopover = null; render(); };
+    });
+    document.querySelectorAll('[data-toggle-phase]').forEach(el=>{
+      el.onclick = ()=>{
+        const id = el.getAttribute('data-toggle-phase');
+        state.collapsed['phase_'+id] = !state.collapsed['phase_'+id];
+        render();
+      };
+    });
+    document.querySelectorAll('[data-move-task]').forEach(el=>{
+      el.onchange = ()=>{
+        const id = el.getAttribute('data-move-task');
+        if(el.value) moveTaskToPhase(id, el.value);
+      };
+    });
+    document.querySelectorAll('[data-move-sub]').forEach(el=>{
+      el.onchange = ()=>{
+        const id = el.getAttribute('data-move-sub');
+        if(el.value) moveSubtaskToParent(id, el.value);
+      };
+    });
+    document.querySelectorAll('[data-remove]').forEach(el=>{
+      el.onclick = (e)=>{
+        e.stopPropagation();
+        removeItem(el.getAttribute('data-remove'));
+      };
+    });
+    document.querySelectorAll('[data-newtask]').forEach(el=>{
+      el.onkeydown = (e)=>{
+        if(e.key==='Enter' && el.value.trim()){
+          const phaseId = el.getAttribute('data-newtask');
+          state.tasks.push(Object.assign({id:'t'+Date.now(), phase:phaseId}, t(el.value.trim())));
+          save(); render();
+        }
+      };
+    });
+  }
+
+  document.getElementById('mzt-filter-status').onchange = (e)=>{ state.filterStatus = e.target.value; render(); };
+  document.getElementById('mzt-filter-assignee').onchange = (e)=>{ state.filterAssignee = e.target.value; render(); };
+  document.getElementById('mzt-search').oninput = (e)=>{ state.search = e.target.value; render(); };
+  document.getElementById('mzt-team-toggle').onclick = ()=>{
+    const panel = document.getElementById('mzt-teampanel');
+    panel.style.display = panel.style.display==='none' ? 'block' : 'none';
+  };
+  document.getElementById('mzt-save-file').onclick = exportToFile;
+  document.getElementById('mzt-load-file').onclick = ()=>{
+    document.getElementById('mzt-file-input').click();
+  };
+  document.getElementById('mzt-file-input').onchange = (e)=>{
+    const file = e.target.files[0];
+    if(file){
+      if(confirm('Loading a file will replace all current data in this tracker with the contents of that file. Continue?')){
+        importFromFile(file);
+      }
+    }
+    e.target.value = '';
+  };
+  document.addEventListener('click', function(e){
+    if(e.target.closest && (e.target.closest('.mzt-popover') || e.target.closest('[data-open-assignee]'))) return;
+    if(openPopover){ openPopover = null; render(); }
+  });
+  document.body.addEventListener('click', function(e){
+    if(e.target.matches('[data-add-name]')){
+      const type = e.target.getAttribute('data-add-name');
+      const input = document.getElementById(type==='internal' ? 'mzt-new-internal' : 'mzt-new-contractor');
+      const val = input.value.trim();
+      if(val){
+        if(type==='internal') state.internal.push(val); else state.contractors.push(val);
+        save(); render();
+        document.getElementById('mzt-teampanel').style.display = 'block';
+      }
+    }
+    if(e.target.matches('[data-add-status]')){
+      const nameInput = document.getElementById('mzt-new-status');
+      const colorInput = document.getElementById('mzt-new-status-color');
+      const label = nameInput.value.trim();
+      if(label){
+        const key = 'status-' + Date.now();
+        state.statuses.push({key, label, color: colorInput.value, done:false});
+        save(); render();
+        document.getElementById('mzt-teampanel').style.display = 'block';
+      }
+    }
+    if(e.target.matches('[data-remove-name]')){
+      const type = e.target.getAttribute('data-remove-name');
+      const name = e.target.getAttribute('data-value');
+      if(confirm(`Remove "${name}"? It will also be unassigned from any tasks.`)){
+        if(type==='internal') state.internal = state.internal.filter(n=>n!==name);
+        else state.contractors = state.contractors.filter(n=>n!==name);
+        state.tasks.forEach(tk=>{
+          tk.assignees = tk.assignees.filter(a=>a!==name);
+          tk.subtasks.forEach(s=>{ s.assignees = s.assignees.filter(a=>a!==name); });
+        });
+        save(); render();
+        document.getElementById('mzt-teampanel').style.display = 'block';
+      }
+    }
+    if(e.target.matches('[data-remove-status]')){
+      const key = e.target.getAttribute('data-remove-status');
+      if(state.statuses.length <= 1){ alert('At least one status option is required.'); return; }
+      const st = state.statuses.find(s=>s.key===key);
+      if(confirm(`Remove status "${st ? st.label : key}"? Tasks currently set to it will move to "${state.statuses[0].key===key ? state.statuses[1].label : state.statuses[0].label}".`)){
+        const fallback = state.statuses.find(s=>s.key!==key).key;
+        state.statuses = state.statuses.filter(s=>s.key!==key);
+        state.tasks.forEach(tk=>{
+          if(tk.status===key) tk.status = fallback;
+          tk.subtasks.forEach(s=>{ if(s.status===key) s.status = fallback; });
+        });
+        if(state.filterStatus===key) state.filterStatus = 'all';
+        save(); render();
+        document.getElementById('mzt-teampanel').style.display = 'block';
+      }
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
